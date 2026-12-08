@@ -21,14 +21,14 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.27.4'
           channel: 'stable'
 
       - name: Prepare Clean Project Directory and Build APK
         run: |
           PROJECT_DIR=$(find . -maxdepth 3 -name "pubspec.yaml" -exec dirname {} \; | head -n 1)
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: File pubspec.yaml tidak ditemukan. Pastikan semua file dari ZIP sudah di-upload ke tab Code."
+            echo "ERROR: File pubspec.yaml tidak ditemukan."
             exit 1
           fi
 
@@ -40,6 +40,14 @@ jobs:
           flutter create --project-name hmm_stock_analyzer --platforms=android .
           if [ -f /tmp/AndroidManifest.backup.xml ]; then
             cp /tmp/AndroidManifest.backup.xml android/app/src/main/AndroidManifest.xml
+          fi
+
+          # Upgrade versi Kotlin & Android Gradle Plugin agar kompatibel dengan webview_flutter terbaru
+          if [ -f android/settings.gradle ]; then
+            sed -i 's/id "org.jetbrains.kotlin.android" version "[^"]*"/id "org.jetbrains.kotlin.android" version "2.0.21"/g' android/settings.gradle
+          fi
+          if [ -f android/settings.gradle.kts ]; then
+            sed -i 's/id("org.jetbrains.kotlin.android") version "[^"]*"/id("org.jetbrains.kotlin.android") version "2.0.21"/g' android/settings.gradle.kts
           fi
 
           flutter pub get
