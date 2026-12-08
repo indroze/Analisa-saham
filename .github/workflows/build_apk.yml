@@ -42,6 +42,11 @@ jobs:
             cp /tmp/AndroidManifest.backup.xml android/app/src/main/AndroidManifest.xml
           fi
 
+          # Sinkronkan Gradle Wrapper (8.4), AGP (8.3.2), dan Kotlin (1.9.24)
+          if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
+            sed -i 's/gradle-[0-9.]*-all\.zip/gradle-8.4-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
+            sed -i 's/gradle-[0-9.]*-bin\.zip/gradle-8.4-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
+          fi
           if [ -f android/settings.gradle ]; then
             sed -i 's/id "com.android.application" version "[^"]*"/id "com.android.application" version "8.3.2"/g' android/settings.gradle
             sed -i 's/id "org.jetbrains.kotlin.android" version "[^"]*"/id "org.jetbrains.kotlin.android" version "1.9.24"/g' android/settings.gradle
