@@ -24,41 +24,44 @@ jobs:
           flutter-version: '3.27.4'
           channel: 'stable'
 
-      - name: Prepare Clean Project Directory and Build APK
+      - name: Build Clean Flutter Project and APK
         run: |
-          PROJECT_DIR=$(find . -maxdepth 3 -name "pubspec.yaml" -exec dirname {} \; | head -n 1)
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: File pubspec.yaml tidak ditemukan."
+          MAIN_DART=$(find . -name "main.dart" | head -n 1)
+          ENGINE_DART=$(find . -name "hmm_engine.dart" | head -n 1)
+          PUBSPEC=$(find . -name "pubspec.yaml" | head -n 1)
+          MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
+
+          if [ -z "$MAIN_DART" ] || [ -z "$ENGINE_DART" ] || [ -z "$PUBSPEC" ]; then
+            echo "ERROR: File main.dart, hmm_engine.dart, atau pubspec.yaml belum ada di repository!"
             exit 1
           fi
 
-          mkdir -p /tmp/hmm_stock_analyzer
-          cp -r "$PROJECT_DIR"/* /tmp/hmm_stock_analyzer/
-          cd /tmp/hmm_stock_analyzer
+          # 1. Buat proyek Flutter baru yang bersih dan 100% kompatibel dengan SDK bawaan
+          flutter create --project-name hmm_stock_analyzer --platforms=android /tmp/clean_app
 
-          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.backup.xml || true
-          flutter create --project-name hmm_stock_analyzer --platforms=android .
-          if [ -f /tmp/AndroidManifest.backup.xml ]; then
-            cp /tmp/AndroidManifest.backup.xml android/app/src/main/AndroidManifest.xml
+          # 2. Pastikan minSdkVersion minimal 21 untuk webview_flutter
+          if [ -f /tmp/clean_app/android/app/build.gradle ]; then
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' /tmp/clean_app/android/app/build.gradle
+            sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' /tmp/clean_app/android/app/build.gradle
           fi
-
-          # Sinkronkan Gradle Wrapper (8.4), AGP (8.3.2), dan Kotlin (1.9.24)
-          if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
-            sed -i 's/gradle-[0-9.]*-all\.zip/gradle-8.4-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
-            sed -i 's/gradle-[0-9.]*-bin\.zip/gradle-8.4-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
-          fi
-          if [ -f android/settings.gradle ]; then
-            sed -i 's/id "com.android.application" version "[^"]*"/id "com.android.application" version "8.3.2"/g' android/settings.gradle
-            sed -i 's/id "org.jetbrains.kotlin.android" version "[^"]*"/id "org.jetbrains.kotlin.android" version "1.9.24"/g' android/settings.gradle
-          fi
-          if [ -f android/settings.gradle.kts ]; then
-            sed -i 's/id("com.android.application") version "[^"]*"/id("com.android.application") version "8.3.2"/g' android/settings.gradle.kts
-            sed -i 's/id("org.jetbrains.kotlin.android") version "[^"]*"/id("org.jetbrains.kotlin.android") version "1.9.24"/g' android/settings.gradle.kts
+          if [ -f /tmp/clean_app/android/app/build.gradle.kts ]; then
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' /tmp/clean_app/android/app/build.gradle.kts
           fi
 
+          # 3. Salin kode aplikasi Anda menimpa proyek demo
+          cp "$PUBSPEC" /tmp/clean_app/pubspec.yaml
+          cp "$MAIN_DART" /tmp/clean_app/lib/main.dart
+          cp "$ENGINE_DART" /tmp/clean_app/lib/hmm_engine.dart
+          if [ -n "$MANIFEST" ]; then
+            cp "$MANIFEST" /tmp/clean_app/android/app/src/main/AndroidManifest.xml
+          fi
+
+          # 4. Download library & compile Release APK
+          cd /tmp/clean_app
           flutter pub get
           flutter build apk --release
 
+          # 5. Siapkan file APK untuk diunduh di Artifacts
           mkdir -p "$GITHUB_WORKSPACE/output_apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/output_apk/app-release.apk"
 
