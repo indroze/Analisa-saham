@@ -53,8 +53,18 @@ jobs:
             cp "$MANIFEST" /tmp/clean_app/android/app/src/main/AndroidManifest.xml
           fi
 
-          # Perbaiki tipe generik List> yang terpotong saat copy-paste
-          sed -i 's/final List> _presets/final List> _presets/g' /tmp/clean_app/lib/main.dart
+          # Pulihkan semua tipe generik <...> yang terpotong saat copy-paste dari browser
+          python3 -c '
+          for path in ["/tmp/clean_app/lib/main.dart", "/tmp/clean_app/lib/hmm_engine.dart"]:
+              with open(path, "r") as f:
+                  s = f.read()
+              s = s.replace("List> _presets", "List> _presets")
+              s = s.replace("List<List> ", "List<List<double>> ")
+              s = s.replace("List<List>> ", "List<List<List<double>>> ")
+              s = s.replace("List.generate(T, (_) => List.filled", "List<List<double>>.generate(T, (_) => List.filled")
+              with open(path, "w") as f:
+                  f.write(s)
+          '
 
           cd /tmp/clean_app
           flutter pub get
