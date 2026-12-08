@@ -36,10 +36,8 @@ jobs:
             exit 1
           fi
 
-          # 1. Buat proyek Flutter baru yang bersih dan 100% kompatibel dengan SDK bawaan
           flutter create --project-name hmm_stock_analyzer --platforms=android /tmp/clean_app
 
-          # 2. Pastikan minSdkVersion minimal 21 untuk webview_flutter
           if [ -f /tmp/clean_app/android/app/build.gradle ]; then
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' /tmp/clean_app/android/app/build.gradle
             sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' /tmp/clean_app/android/app/build.gradle
@@ -48,7 +46,6 @@ jobs:
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' /tmp/clean_app/android/app/build.gradle.kts
           fi
 
-          # 3. Salin kode aplikasi Anda menimpa proyek demo
           cp "$PUBSPEC" /tmp/clean_app/pubspec.yaml
           cp "$MAIN_DART" /tmp/clean_app/lib/main.dart
           cp "$ENGINE_DART" /tmp/clean_app/lib/hmm_engine.dart
@@ -56,12 +53,13 @@ jobs:
             cp "$MANIFEST" /tmp/clean_app/android/app/src/main/AndroidManifest.xml
           fi
 
-          # 4. Download library & compile Release APK
+          # Perbaiki tipe generik List> yang terpotong saat copy-paste
+          sed -i 's/final List> _presets/final List> _presets/g' /tmp/clean_app/lib/main.dart
+
           cd /tmp/clean_app
           flutter pub get
           flutter build apk --release
 
-          # 5. Siapkan file APK untuk diunduh di Artifacts
           mkdir -p "$GITHUB_WORKSPACE/output_apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/output_apk/app-release.apk"
 
